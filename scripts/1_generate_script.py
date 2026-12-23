@@ -42,7 +42,7 @@ def get_next_topic():
 
 
 def build_prompt(topic_name):
-    return f"""You are an elite guitar instructor and creator for the "Guitar with Facts" channel.
+    return f"""You are an elite guitar instructor and creator for the Chordpedia channel.
 
 Create an engaging, modern, elegant, and highly educational 60-second YouTube Shorts script about: {topic_name}
 Tone: Modern, sleek, authoritative, engaging (like Vox or MasterClass for musicians).
@@ -53,7 +53,7 @@ Return ONLY raw valid JSON, no markdown, no backticks:
   "topic": "{topic_name}",
   "title": "Master {topic_name} in 60 Seconds #GuitarTips #Shorts",
   "description": "Essential breakdown of {topic_name}: chord notes, fret tab, fingering tips, and iconic songs.",
-  "tags": ["{topic_name}", "guitar lesson", "guitar tutorial", "guitar chords", "music theory", "guitar tips", "guitar with facts", "shorts", "learn guitar"],
+  "tags": ["{topic_name}", "guitar lesson", "guitar tutorial", "guitar chords", "music theory", "guitar tips", "chordpedia", "shorts", "learn guitar"],
   "specs": {{
     "notes": "A • C • E",
     "tab": "X 0 2 2 1 0",

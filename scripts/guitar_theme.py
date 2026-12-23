@@ -20,6 +20,8 @@ ROOT   = (200, 48, 28)      # Root note only
 
 FONTS_DIR = "assets/fonts"
 
+HANDLE = "@chordpedia"      # Shown on covers and throughout the video
+
 # Closing call to action, the same in every video
 OUTRO_VOICE = "Follow Chordpedia for more, and download the Chordpedia app."
 OUTRO_CARD = ("Keep learning", "Follow Chordpedia for more", "Download the Chordpedia app")

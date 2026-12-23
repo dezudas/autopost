@@ -60,7 +60,7 @@ def build_description(topic, raw_desc, tags):
     clean = "\n".join(lines).strip()
 
     hashtags = [
-        "Shorts", "GuitarWithFacts", topic.replace(" ",""),
+        "Shorts", "Chordpedia", topic.replace(" ",""),
         "GuitarFacts", "DidYouKnow", "GuitarChords",
         "MusicTheory", "GuitarTips", "Educational", "LearnOnShorts"
     ]

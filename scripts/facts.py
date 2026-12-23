@@ -191,7 +191,7 @@ def build_lesson(topic, facts, copy=None):
         "title": f"{title} #Shorts",
         "description": f"{topic} in about a minute. Example shape: {name} ({main['tab']}).\n\n"
                        + "\n".join(f"{i}. {t}" for i, t in enumerate(texts, 1)),
-        "tags": [topic, "guitar lesson", "guitar chords", "learn guitar", "guitar tips", "guitar with facts", "shorts"],
+        "tags": [topic, "guitar lesson", "guitar chords", "learn guitar", "guitar tips", "chordpedia", "shorts"],
         "specs": {**main, "difficulty": ""},
         "variation": var,
         "facts": [{"badge": b, "headline": h, "box_title": "", "box_content": x}

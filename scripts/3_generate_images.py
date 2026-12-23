@@ -10,7 +10,7 @@ import os
 from PIL import Image, ImageDraw
 
 from guitar_theme import (
-    BG, CREAM, INK, SAND, YELLOW, body_font, build_diagram, clean,
+    BG, CREAM, HANDLE, INK, SAND, YELLOW, body_font, build_diagram, clean,
     draw_fretboard, draw_title, fit_text, label_font,
 )
 
@@ -66,7 +66,7 @@ def create_vertical_thumbnail(data, output_path):
     else:
         draw_facts(draw, data, 110, 720, w - 220, 150, 52, 5)
 
-    draw.text((w // 2, 1640), "@guitarwithfacts", font=body_font(36), fill=SAND, anchor="mm")
+    draw.text((w // 2, 1640), HANDLE, font=body_font(36), fill=SAND, anchor="mm")
     img.save(output_path, "PNG")
     print(f"Saved vertical cover: {output_path}")
 
@@ -83,7 +83,7 @@ def create_horizontal_thumbnail(data, output_path):
     if diagram and notes:
         font, lines, _ = fit_text(draw, notes, label_font, 600, 60, 1, 48)
         draw.text((60, 585), lines[0], font=font, fill=CREAM, anchor="lm")
-    draw.text((60, 650), "@guitarwithfacts", font=body_font(28), fill=SAND, anchor="lm")
+    draw.text((60, 650), HANDLE, font=body_font(28), fill=SAND, anchor="lm")
 
     if diagram:
         draw.rounded_rectangle([700, 40, w - 40, h - 40], radius=32, fill=CREAM)

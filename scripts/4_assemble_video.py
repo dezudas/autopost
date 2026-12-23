@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
 
 from guitar_theme import (
-    BG, CARD, CREAM, FONTS_DIR, INK, INK_2, LINE, OUTRO_CARD, ROOT, SAND, SEGMENTS, YELLOW, body_font,
+    BG, CARD, CREAM, FONTS_DIR, HANDLE, INK, INK_2, LINE, OUTRO_CARD, ROOT, SAND, SEGMENTS, YELLOW, body_font,
     build_diagram, build_variation, clean, display_font, draw_fretboard, draw_title, fit_text, label_font,
 )
 
@@ -97,7 +97,7 @@ def create_base_background(data, diagram, output_path, show_fingers=False):
     draw = ImageDraw.Draw(img)
     specs = data.get("specs") or {}
 
-    draw.text((W // 2, 150), "@guitarwithfacts", font=body_font(32), fill=SAND, anchor="mm")
+    draw.text((W // 2, 150), HANDLE, font=body_font(32), fill=SAND, anchor="mm")
     draw_title(draw, data.get("topic", "Guitar Lesson"), 60, 185, W - 120, 160, 2, 104, center=True,
                upper=data.get("upper", True))
 
