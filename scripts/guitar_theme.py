@@ -20,6 +20,10 @@ ROOT   = (200, 48, 28)      # Root note only
 
 FONTS_DIR = "assets/fonts"
 
+# Running order of the audio and the cards. demo and variation are the played
+# guitar, and exist only when there is a diagram to play from.
+SEGMENTS = ["hook", "fact_1", "fact_2", "demo", "fact_3", "fact_4", "fact_5", "variation", "outro"]
+
 
 def _font(name, size):
     p = os.path.join(FONTS_DIR, name)
@@ -74,9 +78,9 @@ def fit_text(draw, text, font_fn, max_w, max_h, max_lines, start, minimum=24, le
     return font, lines[:max_lines], lh
 
 
-def draw_title(draw, topic, x, y, max_w, max_h, max_lines, start, center=False):
+def draw_title(draw, topic, x, y, max_w, max_h, max_lines, start, center=False, upper=True):
     """Topic title: yellow, with the last line in cream when it wraps."""
-    topic = re.sub(r"^(\w{1,2}) ", "\\1\u00a0", clean(topic).upper())     # keep "G MAJOR" together
+    topic = re.sub(r"^(\w{1,2}) ", "\\1\u00a0", clean(topic).upper() if upper else clean(topic))     # keep "G MAJOR" together
     font, lines, lh = fit_text(draw, topic, display_font, max_w, max_h, max_lines, start, leading=1.05)
     top = y + (max_h - lh * len(lines)) // 2
     for i, ln in enumerate(lines):
@@ -129,7 +133,7 @@ def build_diagram(data):
             return None
         dots = [(s, f, names[(o + f) % 12], (o + f) % 12 == root)
                 for s, o in enumerate(OPEN_STRINGS) for f in range(0, 5) if (o + f) % 12 in names]
-        return {"dots": dots, "muted": [], "first": 1, "rows": 4, "fingers": None}
+        return {"kind": "scale", "dots": dots, "muted": [], "first": 1, "rows": 4, "fingers": None}
 
     tab = parse_six(specs.get("tab"))
     if not tab or all(f is None for f in tab):
@@ -149,8 +153,18 @@ def build_diagram(data):
     fingers = parse_six(specs.get("fingers"))
     if fingers and not all((f or 0) <= 4 and bool(f) == bool(t) for f, t in zip(fingers, tab)):
         fingers = None
-    return {"dots": dots, "muted": [s for s, f in enumerate(tab) if f is None],
+    return {"kind": "chord", "dots": dots, "muted": [s for s, f in enumerate(tab) if f is None],
             "first": first, "rows": rows, "fingers": fingers}
+
+
+def build_variation(data):
+    """Diagram for the chord taught in fact 5, or None if it is missing or the same shape."""
+    var = data.get("variation")
+    main = build_diagram(data)
+    if not isinstance(var, dict) or not var.get("name") or not main or main["kind"] != "chord":
+        return None
+    diagram = build_diagram({"topic": var["name"], "specs": var})
+    return None if not diagram or diagram["dots"] == main["dots"] else diagram
 
 
 def draw_fretboard(draw, diagram, box, show_fingers=False):

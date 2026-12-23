@@ -10,7 +10,7 @@ Fully automated faceless YouTube Shorts channel ("Guitar with Facts"). Every Mon
 
 ```
 python scripts/1_generate_script.py   # Gemini AI → output/video_data.json
-python scripts/2_generate_voice.py    # HF Kokoro / gTTS / espeak → output/audio/
+python scripts/2_generate_voice.py    # Local Kokoro voice + guitar audio → output/audio/
 python scripts/3_generate_images.py   # Unsplash API (Pollinations fallback) → output/images/ + thumbnails
 python scripts/4_assemble_video.py    # FFmpeg → output/final_video.mp4
 python scripts/5_upload_youtube.py    # YouTube Data API v3 → marks topic done
@@ -30,7 +30,6 @@ Required environment variables:
 | Variable | Used by | Source |
 |---|---|---|
 | `GEMINI_API_KEY` | step 1 | aistudio.google.com |
-| `HF_API_KEY` | step 2 (optional) | huggingface.co — enables Kokoro neural TTS; falls back to gTTS then espeak without it |
 | `UNSPLASH_ACCESS_KEY` | step 3 (optional) | unsplash.com/developers — free, 50 req/hour; falls back to Pollinations then gradient |
 | `YOUTUBE_CLIENT_ID` | step 5 | Google Cloud Console |
 | `YOUTUBE_CLIENT_SECRET` | step 5 | Google Cloud Console |
@@ -52,7 +51,9 @@ Required environment variables:
 - `list.txt` — ordered list of guitar topics; add new topics here (one per line)
 - `done.txt` — auto-appended after each successful upload; the bot skips any topic already in this file
 
-**Voice fallback chain** (step 2): HuggingFace Kokoro-82M → gTTS → espeak-ng
+**Voice fallback chain** (step 2): Kokoro-82M run locally via `kokoro-onnx` (model cached in `~/.cache/kokoro`) → gTTS → espeak-ng. One engine reads the whole script. `speakable()` spells out guitar shorthand (`Em7`, `F#`, the note A) for the voice only.
+
+**Guitar audio** (step 2): `scripts/guitar_audio.py` plays the same shape `scripts/guitar_theme.py` draws, as the optional segments `demo` and `variation`. `SEGMENTS` in `guitar_theme.py` sets the running order for steps 2 and 4
 
 **Image fallback chain** (step 3): Unsplash API → Pollinations AI → coloured gradient PNG
 
@@ -74,15 +75,15 @@ Required environment variables:
 - cron: '0 9 * * 1,3,5'   # Mon/Wed/Fri (current)
 ```
 
-**Voice** — edit `VOICE_NAME` in `scripts/2_generate_voice.py` (Kokoro voices: `af_bella`, `am_michael`, `bf_emma`, etc.)
+**Voice** — edit `VOICE_NAME` in `scripts/2_generate_voice.py` (Kokoro voices: `am_michael`, `af_heart`, `bm_george`, etc.)
 
-**Subtitle style** — edit `sub_style` dict in `scripts/4_assemble_video.py`
+**Subtitle style** — edit the `Style: Cap` line in `create_subtitles()` in `scripts/4_assemble_video.py`; colours and fonts are in `scripts/guitar_theme.py`
 
 **Upload privacy** — edit `"privacyStatus"` in `scripts/5_upload_youtube.py` (`"public"` / `"unlisted"` / `"private"`)
 
 ## GitHub Secrets Required
 
-`GEMINI_API_KEY`, `HF_API_KEY` (optional), `UNSPLASH_ACCESS_KEY` (optional), `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`
+`GEMINI_API_KEY`, `UNSPLASH_ACCESS_KEY` (optional), `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`
 
 ## Common Issues
 

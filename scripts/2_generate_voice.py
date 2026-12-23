@@ -1,287 +1,172 @@
 """
-Step 2: Generate natural voice using Hugging Face Inference API
-- FREE with email signup at huggingface.co (no credit card needed)
-- Uses Kokoro-82M - #1 ranked open-source TTS, near-ElevenLabs quality
-- Truly natural-sounding neural voices
+Step 2: Generate the audio
+- Voice: Kokoro-82M running on this machine. Free, no API key. The model
+  (about 350 MB) is downloaded once and cached. Falls back to gTTS, then espeak.
+- Guitar: the chord or scale from the on-screen diagram, played.
 """
 
+import hashlib
 import json
 import os
+import re
 import subprocess
-import time
 import requests
-from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from guitar_audio import write_demo, write_mp3, write_strum
+from guitar_theme import SEGMENTS, build_diagram, build_variation, clean
 
-def load_video_data():
-    with open("output/video_data.json", "r") as f:
-        return json.load(f)
+# ── VOICE CONFIGURATION ──────────────────────────────────────────────────────
+# Female: af_heart, af_bella, af_nicole, af_sarah, bf_emma, bf_isabella
+# Male:   am_michael, am_adam, am_puck, bm_george, bm_lewis
+VOICE_NAME = "am_michael"
+VOICE_SPEED = 1.05
 
-
-def translate_text(text, target_lang):
-    if target_lang == "en":
-        return text
-    url = "https://translate.googleapis.com/translate_a/single"
-    params = {"client": "gtx", "sl": "en", "tl": target_lang, "dt": "t", "q": text}
-    try:
-        r = requests.get(url, params=params, timeout=15)
-        if r.status_code == 200:
-            data = r.json()
-            translated = "".join([chunk[0] for chunk in data[0] if chunk[0]])
-            print(f"  Translated: {text[:40]}...")
-            return translated
-    except Exception as e:
-        print(f"  Translation error: {e}")
-    return text
-
-
-# ── HuggingFace Kokoro TTS — natural neural voice ───────────────────────────
-# Available voices for Kokoro:
-KOKORO_VOICES = {
-    "af_bella":  "American female, warm and clear (RECOMMENDED)",
-    "af_sarah":  "American female, professional",
-    "af_nicole": "American female, friendly",
-    "af_sky":    "American female, energetic",
-    "am_adam":   "American male, deep confident",
-    "am_michael":"American male, warm narrator",
-    "bf_emma":   "British female, sophisticated",
-    "bf_isabella": "British female, elegant",
-    "bm_george": "British male, classic",
-    "bm_lewis":  "British male, modern",
+MODEL_DIR = os.path.expanduser(os.environ.get("KOKORO_DIR", "~/.cache/kokoro"))
+MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+MODEL_FILES = {
+    "kokoro-v1.0.onnx": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5",
+    "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
 }
 
 
-def huggingface_tts(text, output_path, voice="af_bella", api_key=None, tag=""):
+# ── Pronunciation ────────────────────────────────────────────────────────────
+QUALITY = {
+    "": "", "m": " minor", "min": " minor", "maj": " major", "5": " five", "6": " six", "7": " seven",
+    "9": " nine", "m6": " minor six", "m7": " minor seven", "min7": " minor seven", "m9": " minor nine",
+    "maj7": " major seven", "maj9": " major nine", "add9": " add nine", "sus2": " suss two",
+    "sus4": " suss four", "7sus4": " seven suss four", "dim": " diminished", "dim7": " diminished seven",
+    "aug": " augmented", "m7b5": " minor seven flat five", "7#9": " seven sharp nine",
+}
+CHORD = re.compile(
+    r"(?<![\w'/])([A-G])([#b]?)(" + "|".join(sorted(map(re.escape, QUALITY), key=len, reverse=True))
+    + r")(?:/([A-G])([#b]?))?(?![\w#'/])")
+ACCIDENTAL = {"": "", "#": " sharp", "b": " flat"}
+
+
+def speakable(text):
     """
-    Use Hugging Face Inference API with Kokoro-82M model.
-    Tries the newer router endpoint first, falls back to legacy endpoint.
+    Spell out guitar shorthand for the voice only; captions keep the original.
+    'Em7' -> 'E minor seven', 'F#' -> 'F sharp', and the note A -> 'eigh',
+    because the voice otherwise reads it as the word 'a'.
     """
-    if not api_key:
-        print(f"{tag}  No HF_API_KEY set, skipping Hugging Face")
-        return False
+    text = clean(text)
 
-    API_URLS = [
-        "https://router.huggingface.co/hf-inference/models/hexgrad/Kokoro-82M",
-    ]
+    def chord(m):
+        note, acc, quality, bass, bass_acc = m.groups()
+        spoken = note + ACCIDENTAL[acc] + QUALITY[quality]
+        if bass:
+            spoken += f" over {bass}{ACCIDENTAL[bass_acc]}"
+        return spoken
 
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json"
-    }
-
-    payload = {
-        "inputs": text,
-        "parameters": {
-            "voice": voice
-        }
-    }
-
-    for api_url in API_URLS:
-        print(f"{tag}    Trying: {api_url}")
-        for attempt in range(3):
-            try:
-                print(f"{tag}    HF attempt {attempt+1}/3 (voice={voice})")
-                r = requests.post(api_url, headers=headers, json=payload, timeout=120)
-                print(f"{tag}    Status: {r.status_code}, Size: {len(r.content)} bytes")
-
-                if r.status_code == 200 and len(r.content) > 1000:
-                    if r.content[:4] in [b'RIFF', b'OggS', b'\xff\xfb', b'\xff\xf3', b'ID3\x04']:
-                        with open(output_path, "wb") as f:
-                            f.write(r.content)
-                        return True
-                    else:
-                        try:
-                            err = r.json()
-                            print(f"{tag}    HF response: {err}")
-                        except:
-                            with open(output_path, "wb") as f:
-                                f.write(r.content)
-                            return True
-
-                elif r.status_code == 503:
-                    print(f"{tag}    Model loading, waiting 20s...")
-                    time.sleep(20)
-                else:
-                    try:
-                        err = r.json()
-                        print(f"{tag}    HF error: {err}")
-                    except:
-                        print(f"{tag}    HF error: {r.text[:300]}")
-                    break  # non-retriable error, try next URL
-
-            except requests.exceptions.ConnectionError as e:
-                # DNS failure or unreachable — no point retrying same URL
-                print(f"{tag}    Connection failed (DNS/network): {e}")
-                break
-            except Exception as e:
-                print(f"{tag}    Exception: {e}")
-                time.sleep(5)
-
-    return False
+    text = CHORD.sub(chord, text)
+    text = re.sub(r"\bb([2-79])(?:rd|th|nd)?\b", r"flat \1", text)
+    text = re.sub(r"#([1-9])", r"sharp \1", text)
+    # "A" is a note before a musical word or punctuation, or anywhere mid-sentence
+    text = re.sub(r"\bA(?= (?:minor|major|flat|sharp|string|suss|add|diminished|augmented|seven|nine|and|to)\b|[,.;:!?-]|$)",
+                  "eigh", text)
+    return re.sub(r"(?<=[\w,] )A(?= )", "eigh", text)
 
 
-def gtts_fallback(text, output_path, lang="en", tld="com", tag=""):
-    try:
-        from gtts import gTTS
-        if lang == "en":
-            tts = gTTS(text=text, lang=lang, tld=tld, slow=False)
-        else:
-            tts = gTTS(text=text, lang=lang, slow=False)
-        tts.save(output_path)
-        return os.path.exists(output_path) and os.path.getsize(output_path) > 1000
-    except Exception as e:
-        print(f"{tag}  gTTS error: {e}")
-        return False
+# ── Voices ───────────────────────────────────────────────────────────────────
+def fetch_model():
+    os.makedirs(MODEL_DIR, exist_ok=True)
+    for name, sha256 in MODEL_FILES.items():
+        path = os.path.join(MODEL_DIR, name)
+        if os.path.exists(path):
+            continue
+        print(f"Downloading {name}...")
+        digest = hashlib.sha256()
+        with requests.get(MODEL_URL + name, stream=True, timeout=60) as r:
+            r.raise_for_status()
+            with open(path + ".part", "wb") as f:
+                for chunk in r.iter_content(1 << 20):
+                    f.write(chunk)
+                    digest.update(chunk)
+        if digest.hexdigest() != sha256:
+            raise ValueError(f"{name}: checksum mismatch")
+        os.replace(path + ".part", path)
 
 
-def espeak_fallback(text, output_path):
-    wav = output_path.replace(".mp3", ".wav")
-    r = subprocess.run([
-        "espeak-ng", "-v", "en-us+m3",
-        "-s", "155", "-p", "55", "-a", "180",
-        "-w", wav, text
-    ], capture_output=True)
-    if r.returncode == 0:
-        subprocess.run([
-            "ffmpeg", "-y", "-i", wav,
-            "-codec:a", "libmp3lame", "-qscale:a", "2",
-            output_path
-        ], capture_output=True)
-        if os.path.exists(wav):
-            os.remove(wav)
-        return True
-    return False
+def kokoro_voice(texts, paths):
+    from kokoro_onnx import Kokoro
+    fetch_model()
+    kokoro = Kokoro(*[os.path.join(MODEL_DIR, n) for n in MODEL_FILES])
+    lang = "en-gb" if VOICE_NAME.startswith("b") else "en-us"
+    for text, path in zip(texts, paths):
+        samples, sr = kokoro.create(text, voice=VOICE_NAME, speed=VOICE_SPEED, lang=lang)
+        write_mp3(samples, path, sr)
 
 
-def generate_segment(name, text, output_path, voice="af_bella", lang="en", hf_key=None):
-    """Try Hugging Face Kokoro first, fall back to gTTS, then espeak."""
-    tag = f"[{name}]"
-    if lang == "en" and hf_key:
-        print(f"{tag}  Trying Hugging Face Kokoro ({voice})...")
-        if huggingface_tts(text, output_path, voice, hf_key, tag=tag):
-            print(f"{tag}  SUCCESS (HuggingFace {voice})")
-            return name, "hf_" + voice, output_path
+def gtts_voice(texts, paths):
+    from gtts import gTTS
+    for text, path in zip(texts, paths):
+        gTTS(text=text, lang="en").save(path)
 
-    # gTTS fallback
-    print(f"{tag}  Trying gTTS...")
-    if gtts_fallback(text, output_path, lang=lang, tag=tag):
-        print(f"{tag}  SUCCESS (gTTS)")
-        return name, "gtts", output_path
 
-    # Last resort
-    print(f"{tag}  WARNING: Using espeak (robotic)")
-    if espeak_fallback(text, output_path):
-        return name, "espeak", output_path
-    return name, "failed", output_path
+def espeak_voice(texts, paths):
+    for text, path in zip(texts, paths):
+        wav = path.replace(".mp3", ".wav")
+        subprocess.run(["espeak-ng", "-v", "en-us+m3", "-s", "155", "-w", wav, text],
+                       capture_output=True, check=True)
+        subprocess.run(["ffmpeg", "-y", "-i", wav, "-codec:a", "libmp3lame", "-qscale:a", "2", path],
+                       capture_output=True, check=True)
+        os.remove(wav)
+
+
+def generate_voice(texts, paths):
+    """One engine reads the whole script, so the voice never changes mid-video."""
+    for name, engine in [("Kokoro", kokoro_voice), ("gTTS", gtts_voice), ("espeak", espeak_voice)]:
+        try:
+            engine(texts, paths)
+            return name
+        except Exception as e:
+            print(f"::warning::{name} voice failed, trying the next one: {e}")
+    raise RuntimeError("Every voice engine failed")
 
 
 def combine_audio(segment_files, output_path):
-    os.makedirs("output/audio", exist_ok=True)
-    silence = "output/audio/silence.mp3"
-    subprocess.run([
-        "ffmpeg", "-y", "-f", "lavfi",
-        "-i", "anullsrc=r=44100:cl=mono",
-        "-t", "0.25", "-codec:a", "libmp3lame", silence
-    ], capture_output=True)
-
-    list_file = "output/audio/concat_list.txt"
-    with open(list_file, "w") as f:
-        for i, seg in enumerate(segment_files):
-            abs_seg = os.path.abspath(seg)
-            abs_sil = os.path.abspath(silence)
-            f.write(f"file '{abs_seg}'\n")
-            if i < len(segment_files) - 1:
-                f.write(f"file '{abs_sil}'\n")
-
-    subprocess.run([
-        "ffmpeg", "-y", "-f", "concat", "-safe", "0",
-        "-i", list_file,
-        "-codec:a", "libmp3lame", "-qscale:a", "2",
-        output_path
-    ], capture_output=True)
-
-    probe = subprocess.run([
-        "ffprobe", "-v", "error",
-        "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1", output_path
-    ], capture_output=True, text=True)
-    duration = float(probe.stdout.strip() or "0")
-    print(f"\nCombined audio: {output_path} ({duration:.1f}s)")
-    return duration
+    """Join the segments with 0.25s of silence between each."""
+    inputs, chains = [], []
+    for i, path in enumerate(segment_files):
+        inputs += ["-i", path]
+        pad = ",apad=pad_dur=0.25" if i < len(segment_files) - 1 else ""
+        chains.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=mono{pad}[a{i}]")
+    joined = "".join(f"[a{i}]" for i in range(len(segment_files)))
+    graph = ";".join(chains) + f";{joined}concat=n={len(segment_files)}:v=0:a=1[out]"
+    subprocess.run(["ffmpeg", "-y", *inputs, "-filter_complex", graph, "-map", "[out]",
+                    "-codec:a", "libmp3lame", "-qscale:a", "2", output_path],
+                   capture_output=True, check=True)
 
 
 if __name__ == "__main__":
-    data = load_video_data()
+    with open("output/video_data.json", "r") as f:
+        data = json.load(f)
     vo = data["voiceover"]
-    topic = data["topic"]
+    folder = "output/audio/segments"
+    os.makedirs(folder, exist_ok=True)
 
-    os.makedirs("output/audio/segments", exist_ok=True)
+    # Step 4 treats these as optional, so do not leave old ones behind
+    cover = "output/audio/cover_strum.mp3"
+    for stale in [f"{folder}/demo.mp3", f"{folder}/variation.mp3", cover]:
+        if os.path.exists(stale):
+            os.remove(stale)
 
-    # ── VOICE CONFIGURATION ───────────────────────────────────────────────────
-    # Available Kokoro voices (Hugging Face):
-    #   Female:  af_bella, af_sarah, af_nicole, af_sky, bf_emma, bf_isabella
-    #   Male:    am_adam, am_michael, bm_george, bm_lewis
-    VOICE_NAME = "am_michael"   # Warm narrator male voice
-    VOICE_LANG = "en"
+    print(f"=== Generating audio for: {data['topic']} ===")
+    spoken = [n for n in SEGMENTS if n in vo]
+    texts = [speakable(vo[n]) for n in spoken]
+    for name, text in zip(spoken, texts):
+        print(f"[{name}] {text}")
+    engine = generate_voice(texts, [f"{folder}/{n}.mp3" for n in spoken])
+    print(f"Voice: {engine}")
 
-    # Hugging Face API key from environment
-    HF_API_KEY = os.environ.get("HF_API_KEY")
+    diagram, variation = build_diagram(data), build_variation(data)
+    if diagram:
+        write_strum(diagram, cover)
+        write_demo(diagram, f"{folder}/demo.mp3")
+    if variation:
+        write_strum(variation, f"{folder}/variation.mp3")
+    print(f"Guitar: chord/scale {'yes' if diagram else 'no'}, variation {'yes' if variation else 'no'}")
 
-    print(f"=== Generating voice for: {topic} ===")
-    if HF_API_KEY:
-        print(f"Engine: Hugging Face Kokoro (high-quality neural)")
-        print(f"Voice: {VOICE_NAME} ({KOKORO_VOICES.get(VOICE_NAME, 'N/A')})")
-    else:
-        print(f"Engine: gTTS (HF_API_KEY not set, using fallback)")
-    print()
-
-    segments = [
-        ("hook",   vo["hook"]),
-        ("fact_1", vo["fact_1"]),
-        ("fact_2", vo["fact_2"]),
-        ("fact_3", vo["fact_3"]),
-        ("fact_4", vo["fact_4"]),
-        ("fact_5", vo["fact_5"]),
-        ("outro",  vo["outro"]),
-    ]
-
-    if VOICE_LANG != "en":
-        print(f"Translating to {VOICE_LANG}...")
-        segments = [(name, translate_text(text, VOICE_LANG)) for name, text in segments]
-
-    print(f"Generating {len(segments)} segments in parallel...\n")
-    results = {}
-    with ThreadPoolExecutor(max_workers=len(segments)) as executor:
-        futures = [
-            executor.submit(
-                generate_segment, name, text,
-                f"output/audio/segments/{name}.mp3",
-                voice=VOICE_NAME, lang=VOICE_LANG, hf_key=HF_API_KEY
-            )
-            for name, text in segments
-        ]
-        for future in as_completed(futures):
-            name, method, out = future.result()
-            results[name] = (method, out)
-
-    # Preserve original hook->fact1..5->outro order for combine_audio
-    segment_files = [results[name][1] for name, _ in segments]
-    methods_used = [results[name][0] for name, _ in segments]
-
-    duration = combine_audio(segment_files, "output/audio/final_voiceover.mp3")
-
-    print("\n=== Voice Generation Report ===")
-    hf_count = sum(1 for m in methods_used if m.startswith("hf_"))
-    gtts_count = methods_used.count("gtts")
-    espeak_count = methods_used.count("espeak")
-
-    print(f"HuggingFace Kokoro: {hf_count}/{len(segments)}")
-    print(f"gTTS (backup):      {gtts_count}/{len(segments)}")
-    print(f"espeak (robotic):   {espeak_count}/{len(segments)}")
-
-    if hf_count == len(segments):
-        print(f"\nAll segments natural Kokoro voice!")
-    elif hf_count > 0:
-        print(f"\nMostly Kokoro, some gTTS fallback")
-    else:
-        print(f"\nNo Kokoro - check HF_API_KEY secret in GitHub")
+    files = [f"{folder}/{n}.mp3" for n in SEGMENTS if n in spoken or os.path.exists(f"{folder}/{n}.mp3")]
+    combine_audio(files, "output/audio/final_voiceover.mp3")
+    print("Combined audio: output/audio/final_voiceover.mp3")

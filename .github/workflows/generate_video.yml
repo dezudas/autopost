@@ -42,10 +42,15 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/1_generate_script.py
 
-      - name: Step 2 - Generate Natural Voice (HuggingFace Kokoro)
+      - name: Cache Kokoro voice model
         if: steps.step1.outputs.has_topic == 'true'
-        env:
-          HF_API_KEY: ${{ secrets.HF_API_KEY }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/kokoro
+          key: kokoro-v1.0
+
+      - name: Step 2 - Generate Voice (Kokoro) and Guitar Audio
+        if: steps.step1.outputs.has_topic == 'true'
         run: python scripts/2_generate_voice.py
 
       - name: Step 3 - Generate Modern Visual Assets & Thumbnails

@@ -14,7 +14,7 @@ GitHub Actions (Ubuntu Runner)
        ↓
 [Step 1] Google Gemini AI     →  Writes structured guitar lesson script (specs, facts, formula)
        ↓
-[Step 2] Hugging Face Kokoro  →  High-quality neural voiceover (fallback: gTTS → espeak-ng)
+[Step 2] Kokoro (runs locally) →  Neural voiceover + played guitar (fallback: gTTS → espeak-ng)
        ↓
 [Step 3] Pillow Local Cards   →  Generates modern dark-themed thumbnail assets (0.2s, 0 network calls)
        ↓
@@ -66,7 +66,6 @@ Configure these secrets in **Repository Settings → Secrets and variables → A
 | `YOUTUBE_CLIENT_ID` | **Yes** | 5 | Google Cloud Console OAuth 2.0 Client ID |
 | `YOUTUBE_CLIENT_SECRET` | **Yes** | 5 | Google Cloud Console OAuth 2.0 Client Secret |
 | `YOUTUBE_REFRESH_TOKEN` | **Yes** | 5 | Google OAuth refresh token for YouTube Data API v3 |
-| `HF_API_KEY` | Optional | 2 | Hugging Face token for Kokoro-82M neural TTS (falls back to gTTS) |
 | `UNSPLASH_ACCESS_KEY` | Optional | 3 | Unsplash API Access Key (50 req/hr free tier; falls back to AI) |
 | `EMAIL_ADDRESS` | Optional | CI | Git commit author email (defaults to GitHub Actions Bot if omitted) |
 | `TIKTOK_SESSION_ID` | Optional | 6 | TikTok browser session cookie for optional TikTok uploads |
@@ -104,7 +103,6 @@ Configure these secrets in **Repository Settings → Secrets and variables → A
 7. Save `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, and `YOUTUBE_REFRESH_TOKEN` to GitHub Secrets (**Settings → Secrets and variables → Actions**).
 
 ### 3. Optional: High-Quality Voice & Photos
-- **Hugging Face (`HF_API_KEY`):** Sign up free at [huggingface.co](https://huggingface.co/settings/tokens) and create an Access Token with read permissions. This enables Kokoro-82M neural voiceover.
 - **Unsplash (`UNSPLASH_ACCESS_KEY`):** Register a developer app at [unsplash.com/developers](https://unsplash.com/developers) to fetch professional 1080×1920 guitar photography.
 
 ---

@@ -14,8 +14,8 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
 
 from guitar_theme import (
-    BG, CARD, CREAM, FONTS_DIR, INK, INK_2, LINE, ROOT, SAND, YELLOW, body_font,
-    build_diagram, clean, display_font, draw_fretboard, draw_title, fit_text, label_font,
+    BG, CARD, CREAM, FONTS_DIR, INK, INK_2, LINE, ROOT, SAND, SEGMENTS, YELLOW, body_font,
+    build_diagram, build_variation, clean, display_font, draw_fretboard, draw_title, fit_text, label_font,
 )
 
 
@@ -24,6 +24,16 @@ FPS = 24
 
 THUMB_DURATION = 1.5    # Cover shown before the voiceover starts
 CARD_W = 960
+SILENCE_GAP = 0.25      # Between audio segments, matching step 2
+
+
+def segment_path(name):
+    return f"output/audio/segments/{name}.mp3"
+
+
+def active_segments():
+    """Segments step 2 produced, in running order."""
+    return [n for n in SEGMENTS if os.path.exists(segment_path(n))]
 
 def load_video_data():
     with open("output/video_data.json", "r") as f:
@@ -88,7 +98,8 @@ def create_base_background(data, diagram, output_path, show_fingers=False):
     specs = data.get("specs") or {}
 
     draw.text((W // 2, 150), "@guitarwithfacts", font=body_font(32), fill=SAND, anchor="mm")
-    draw_title(draw, data.get("topic", "Guitar Lesson"), 60, 185, W - 120, 160, 2, 104, center=True)
+    draw_title(draw, data.get("topic", "Guitar Lesson"), 60, 185, W - 120, 160, 2, 104, center=True,
+               upper=data.get("upper", True))
 
     if diagram:
         draw.rounded_rectangle([60, 370, W - 60, 990], radius=36, fill=CREAM)
@@ -209,26 +220,14 @@ def create_static_intro_clip(image_path, duration, output_path):
 # ── Subtitles ─────────────────────────────────────────────────────────────────
 def create_subtitles(data, thumbnail_offset=THUMB_DURATION):
     vo = data["voiceover"]
-    seg_names = ["hook", "fact_1", "fact_2", "fact_3", "fact_4", "fact_5", "outro"]
-    seg_texts = [
-        vo["hook"],
-        vo["fact_1"],
-        vo["fact_2"],
-        vo["fact_3"],
-        vo["fact_4"],
-        vo["fact_5"],
-        "",  # No subtitles on outro card — outro has its own big stylish CTA
-    ]
-
-    SILENCE = 0.25
     WPL = 4
     events = []
     cursor = thumbnail_offset
 
-    for i, name in enumerate(seg_names):
-        p = f"output/audio/segments/{name}.mp3"
-        dur = get_duration(p) if os.path.exists(p) else 4.0
-        text = seg_texts[i]
+    for name in active_segments():
+        dur = get_duration(segment_path(name))
+        # The outro card carries its own text; demo and variation are guitar only
+        text = "" if name == "outro" else vo.get(name, "")
 
         if text.strip():
             words = text.split()
@@ -240,7 +239,7 @@ def create_subtitles(data, thumbnail_offset=THUMB_DURATION):
                 cend = cursor + (c + 1) * chunk_dur
                 text_out = clean(" ".join(cwords)).replace("{", "(").replace("}", ")")
                 events.append(f"Dialogue: 0,{to_ass_time(cstart)},{to_ass_time(cend)},Cap,,0,0,0,,{text_out}")
-        cursor += dur + SILENCE
+        cursor += dur + SILENCE_GAP
 
     os.makedirs("output", exist_ok=True)
     out_path = "output/subtitles.ass"
@@ -267,56 +266,58 @@ def assemble_video(data, subs_path, music_path):
     facts_list = data.get("facts", [])
     vo = data["voiceover"]
 
-    # Segment durations
-    seg_names = ["hook", "fact_1", "fact_2", "fact_3", "fact_4", "fact_5", "outro"]
-    seg_durs = [get_duration(f"output/audio/segments/{n}.mp3") for n in seg_names]
-
     os.makedirs("output/cards", exist_ok=True)
     os.makedirs("output/clips", exist_ok=True)
 
-    # 1. Backgrounds: note names, plus a finger-number version for the fingering fact
-    diagram = build_diagram(data)
-    print("Diagram: " + ("yes" if diagram else "none for this topic"))
-    base_bg_path = "output/cards/base_bg.png"
-    create_base_background(data, diagram, base_bg_path)
-    fingers_bg_path = "output/cards/fingers_bg.png"
-    create_base_background(data, diagram, fingers_bg_path, show_fingers=True)
+    # 1. Backgrounds: note names, plus a finger-number version for the fingering fact.
+    #    The variation from fact 5 gets its own pair.
+    diagram, variation = build_diagram(data), build_variation(data)
+    print(f"Diagram: {'yes' if diagram else 'none for this topic'}, variation: {'yes' if variation else 'none'}")
 
-    # 2. Cards. Without a diagram the card takes over the space it leaves.
+    def background(name, source, shape, show_fingers=False):
+        path = f"output/cards/{name}_bg.png"
+        create_base_background(source, shape, path, show_fingers)
+        return path
+
+    notes_bg = background("notes", data, diagram)
+    backgrounds = {"fact_2": background("fingers", data, diagram, True)}
+    if variation:
+        var = data["variation"]
+        source = {"topic": var["name"], "specs": var, "upper": False}     # "Em7", never "EM7"
+        backgrounds["fact_5"] = background("variation_fingers", source, variation, True)
+        backgrounds["variation"] = background("variation_notes", source, variation)
+
+    # 2. One card per segment. Without a diagram the card takes over the space it leaves.
     card_h, card_y = (360, 1025) if diagram else (820, 440)
-    hook_overlay = "output/cards/hook_overlay.png"
-    create_text_overlay("Today's lesson", vo["hook"], "", card_h, hook_overlay)
-
-    fact_overlays = []
-    for i in range(5):
-        fact_data = facts_list[i] if i < len(facts_list) else {"headline": vo[f"fact_{i+1}"]}
-        ov_path = f"output/cards/fact_{i+1}_overlay.png"
-        create_fact_overlay(i + 1, fact_data, 5, card_h, ov_path)
-        fact_overlays.append(ov_path)
-
-    outro_overlay = "output/cards/outro_overlay.png"
-    create_text_overlay("Practice this daily", "Save this for your next practice",
-                        "Subscribe for a new guitar lesson", card_h, outro_overlay)
+    is_scale = bool(diagram) and diagram["kind"] == "scale"
+    text_cards = {
+        "hook": ("Today's lesson", vo["hook"], ""),
+        "demo": ("Listen", "Hear the scale" if is_scale else "Hear it",
+                 "One octave, starting on the root" if is_scale else "One string at a time, then the full strum"),
+        "variation": ("Listen", f"Hear the {data['variation']['name']}" if variation else "",
+                      "Compare it with the first chord"),
+        "outro": ("Practice this daily", "Save this for your next practice", "Subscribe for a new guitar lesson"),
+    }
 
     # 3. Build Clip Queue
-    SILENCE_GAP = 0.25
     OUTRO_PAD = 2.0
-
     clips_plan = []  # (type, bg, overlay, duration, output_clip_path)
 
     # Thumbnail intro
     if os.path.exists("output/thumbnail_vertical.png"):
-        clips_plan.append(("static", "output/thumbnail_vertical.png", None, THUMB_DURATION, "output/clips/clip_0.mp4"))
+        clips_plan.append(("static", "output/thumbnail_vertical.png", None, THUMB_DURATION, "output/clips/clip_cover.mp4"))
 
-    # Hook
-    clips_plan.append(("anim", base_bg_path, hook_overlay, seg_durs[0] + SILENCE_GAP, "output/clips/clip_1.mp4"))
-
-    # Facts 1 to 5
-    for i in range(5):
-        clips_plan.append(("anim", fingers_bg_path if i == 1 else base_bg_path, fact_overlays[i], seg_durs[i+1] + SILENCE_GAP, f"output/clips/clip_{i+2}.mp4"))
-
-    # Outro
-    clips_plan.append(("anim", base_bg_path, outro_overlay, seg_durs[6] + OUTRO_PAD, "output/clips/clip_7.mp4"))
+    for name in active_segments():
+        overlay = f"output/cards/{name}_overlay.png"
+        if name in text_cards:
+            create_text_overlay(*text_cards[name], card_h, overlay)
+        else:
+            n = int(name[-1])
+            fact = facts_list[n - 1] if n <= len(facts_list) else {"headline": vo[name]}
+            create_fact_overlay(n, fact, 5, card_h, overlay)
+        pad = OUTRO_PAD if name == "outro" else SILENCE_GAP
+        clips_plan.append(("anim", backgrounds.get(name, notes_bg), overlay,
+                           get_duration(segment_path(name)) + pad, f"output/clips/clip_{name}.mp4"))
 
     print(f"\n=== Pass 1: Rendering Animated Clips ({len(clips_plan)} segments) ===")
 
@@ -363,16 +364,25 @@ def assemble_video(data, subs_path, music_path):
         "loudnorm=I=-16:TP=-1.5:LRA=11"
     )
 
+    # Strum over the cover, so the video does not open in silence
+    cover = "output/audio/cover_strum.mp3"
+    has_cover = delay and os.path.exists(cover)
+    cover_in = ["-i", cover] if has_cover else []
+    cover_mix = "[3:a]volume=1.4[strum];[clean_voice][2:a][strum]" if has_cover else "[clean_voice][2:a]"
+    weights = "1.0 0.06 1.0" if has_cover else "1.0 0.06"
+
     cmd = [
         "ffmpeg", "-y",
         "-i", concat_video,
         "-i", "output/audio/final_voiceover.mp3",
         "-i", music_path,
+        *cover_in,
         "-filter_complex",
         f"[0:v]subtitles='{subs_esc}':fontsdir='{fonts_dir}'[vout];"
         f"[1:a]{audio_filter}[clean_voice];"
         # Mix voice with subtle background sound at 6% volume (weights: 1.0 vs 0.06)
-        f"[clean_voice][2:a]amix=inputs=2:weights='1.0 0.06':duration=longest:dropout_transition=2[aout]",
+        f"{cover_mix}amix=inputs={3 if has_cover else 2}:weights='{weights}':duration=longest:normalize=0,"
+        "alimiter=limit=0.95:level=disabled[aout]",
         "-map", "[vout]",
         "-map", "[aout]",
         "-c:v", "libx264",

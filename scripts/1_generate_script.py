@@ -58,6 +58,13 @@ Return ONLY raw valid JSON, no markdown, no backticks:
     "formula": "Root • Flat 3rd • 5th",
     "difficulty": "Beginner / Intermediate"
   }},
+  "variation": {{
+    "name": "Am7",
+    "notes": "A • C • E • G",
+    "tab": "X 0 2 0 1 0",
+    "fingers": "X 0 2 0 1 0",
+    "formula": "Root • Flat 3rd • 5th • Flat 7th"
+  }},
   "facts": [
     {{
       "badge": "01 / CHORD FORMULA",
@@ -107,6 +114,7 @@ Rules for "specs" (they drive an on-screen fretboard diagram, so they must be ex
 - "tab": one chord shape, low E to high E, six values separated by spaces, X for muted. Use "" if the topic is not a chord.
 - "fingers": the finger for each of those six strings (1 index to 4 pinky), 0 for open, X for muted. Use "" if the topic is not a chord.
 - "formula": use "" if it does not apply.
+- "variation": the exact chord shape taught in fact 5, in the same format. It is drawn and played on screen while fact_5 is spoken, so the two must describe the same shape. "name" is the chord symbol. Use "" for every value if the topic is not a chord.
 Fact badges, headlines and box titles must also suit the topic: do not mention chords, tabs or voicings where they do not apply. Keep "box_content" under 70 characters.
 
 Write REAL, accurate guitar theory and facts tailored to {topic_name}. Output valid standard JSON only: do not use raw unescaped newlines or unescaped quotes within string values."""
