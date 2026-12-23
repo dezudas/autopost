@@ -11,6 +11,7 @@ import random
 import requests
 
 from facts import build_lesson, copy_prompt, load_facts
+from guitar_theme import OUTRO_DESCRIPTION, OUTRO_VOICE
 
 
 def set_github_output(key, value):
@@ -51,7 +52,7 @@ Return ONLY raw valid JSON, no markdown, no backticks:
 {{
   "topic": "{topic_name}",
   "title": "Master {topic_name} in 60 Seconds #GuitarTips #Shorts",
-  "description": "Essential breakdown of {topic_name}: chord notes, fret tab, fingering tips, and iconic songs. Follow Guitar with Facts for daily guitar tips!",
+  "description": "Essential breakdown of {topic_name}: chord notes, fret tab, fingering tips, and iconic songs.",
   "tags": ["{topic_name}", "guitar lesson", "guitar tutorial", "guitar chords", "music theory", "guitar tips", "guitar with facts", "shorts", "learn guitar"],
   "specs": {{
     "notes": "A • C • E",
@@ -106,7 +107,7 @@ Return ONLY raw valid JSON, no markdown, no backticks:
     "fact_3": "Reveal the #1 physical technique mistake beginners make and how to fix it (max 20 words).",
     "fact_4": "Name famous songs or legendary guitarists who made this chord iconic (max 20 words).",
     "fact_5": "Share an advanced variation, movable shape, or secret voicing (max 20 words).",
-    "outro": "Save this Short for your guitar practice, and subscribe to Guitar with Facts for daily tips!"
+    "outro": ""
   }}
 }}
 
@@ -341,4 +342,6 @@ if __name__ == "__main__":
     else:
         print(f"No complete facts for {topic}, Gemini writes the whole script")
         data = generate_script(topic)
+    data["voiceover"]["outro"] = OUTRO_VOICE
+    data["description"] = f"{data['description'].strip()}\n\n{OUTRO_DESCRIPTION}"
     save_output(data)

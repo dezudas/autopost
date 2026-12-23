@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
 
 from guitar_theme import (
-    BG, CARD, CREAM, FONTS_DIR, INK, INK_2, LINE, ROOT, SAND, SEGMENTS, YELLOW, body_font,
+    BG, CARD, CREAM, FONTS_DIR, INK, INK_2, LINE, OUTRO_CARD, ROOT, SAND, SEGMENTS, YELLOW, body_font,
     build_diagram, build_variation, clean, display_font, draw_fretboard, draw_title, fit_text, label_font,
 )
 
@@ -297,7 +297,7 @@ def assemble_video(data, subs_path, music_path):
                  "One octave, starting on the root" if is_scale else "One string at a time, then the full strum"),
         "variation": ("Listen", f"Hear the {data['variation']['name']}" if variation else "",
                       "Compare it with the first chord"),
-        "outro": ("Practice this daily", "Save this for your next practice", "Subscribe for a new guitar lesson"),
+        "outro": OUTRO_CARD,
     }
 
     # 3. Build Clip Queue

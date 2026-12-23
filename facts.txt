@@ -1,3 +1,8 @@
+E Major Chord | notes | E major uses E, G sharp and B. All six strings ring, so it sounds big and bright. | |
+E Major Chord | fingering | Index on the G, first fret. Middle on the A, second fret. Ring on the D, second fret. | E; 0 2 2 1 0 0; 0 2 3 1 0 0 |
+E Major Chord | mistake | Sounds sad? Your index is missing. Press the G string, first fret, to turn E minor into E major. | |
+E Major Chord | song | Hey Joe by Jimi Hendrix loops through C, G, D and A, then lands on E. | | https://www.jonmaclennan.com/blog/hey-joe-guitar-lesson
+E Major Chord | variation | Keep the shape and add your pinky on the G string, second fret, to hear E sus four. | Esus4; 0 2 2 2 0 0; 0 2 3 4 0 0 |
 D Minor Chord | notes | D minor uses D, F and A. The flat third, F, gives it that sad sound. | |
 D Minor Chord | fingering | Index on the high E, first fret. Middle on the G, second fret. Ring on the B, third fret. | Dm; X X 0 2 3 1; X X 0 2 3 1 |
 D Minor Chord | mistake | Do not strum the low E string. Start your strum from the open D string instead. | |

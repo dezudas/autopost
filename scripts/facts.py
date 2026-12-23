@@ -199,7 +199,7 @@ def build_lesson(topic, facts, copy=None):
         "voiceover": {
             "hook": worded(copy.get("hook"), 120, f"Here is how to play {name}, and the mistake to avoid."),
             **{f"fact_{i}": t for i, t in enumerate(texts, 1)},
-            "outro": "Save this Short for your guitar practice, and subscribe to Guitar with Facts for more tips!",
+            "outro": "",      # step 1 adds the call to action
         },
     }
 

@@ -20,6 +20,11 @@ ROOT   = (200, 48, 28)      # Root note only
 
 FONTS_DIR = "assets/fonts"
 
+# Closing call to action, the same in every video
+OUTRO_VOICE = "Follow Chordpedia for more, and download the Chordpedia app."
+OUTRO_CARD = ("Keep learning", "Follow Chordpedia for more", "Download the Chordpedia app")
+OUTRO_DESCRIPTION = "Follow Chordpedia for more guitar lessons, and download the Chordpedia app."
+
 # Running order of the audio and the cards. demo and variation are the played
 # guitar, and exist only when there is a diagram to play from.
 SEGMENTS = ["hook", "fact_1", "fact_2", "demo", "fact_3", "fact_4", "fact_5", "variation", "outro"]
