@@ -1,43 +1,18 @@
 """
-Step 3: Generate clean, modern thumbnail assets locally
-- No external image APIs (Unsplash/Pollinations removed)
-- 100% reliable, runs instantly in 0.2s
-- Generates high-contrast, modern dark-themed thumbnail cards
+Step 3: Generate the cover images locally (no external image APIs)
+- output/thumbnail_vertical.png  9:16 cover for Shorts / Reels / TikTok
+- output/thumbnail.jpg           16:9 YouTube thumbnail / social banner
+Both show the topic in large yellow type next to a real chord or scale diagram.
 """
 
 import json
 import os
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
-FONTS_DIR = "assets/fonts"
-W_VERT, H_VERT = 1080, 1920
-W_HORIZ, H_HORIZ = 1280, 720
-
-# Luxury modern dark palette
-BG_DARK = (11, 15, 25)          # Deep obsidian slate
-BG_CARD = (21, 29, 42)          # Surface charcoal
-BORDER_COLOR = (40, 53, 72)     # Hairline border
-GOLD = (245, 158, 11)           # Accent amber/gold
-WHITE = (248, 250, 252)         # Crisp primary text
-MUTED = (148, 163, 184)         # Secondary text
-CYAN = (6, 182, 212)            # Highlight cyan
-
-
-def get_display_font(size):
-    p = os.path.join(FONTS_DIR, "Montserrat-Black.ttf")
-    if os.path.exists(p):
-        return ImageFont.truetype(p, size)
-    fb = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    return ImageFont.truetype(fb, size) if os.path.exists(fb) else ImageFont.load_default()
-
-
-def get_body_font(size, bold=False):
-    f_name = "Inter_18pt-Medium.ttf" if bold else "Inter_18pt-Regular.ttf"
-    p = os.path.join(FONTS_DIR, f_name)
-    if os.path.exists(p):
-        return ImageFont.truetype(p, size)
-    fb = f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if bold else ''}.ttf"
-    return ImageFont.truetype(fb, size) if os.path.exists(fb) else ImageFont.load_default()
+from guitar_theme import (
+    BG, CREAM, INK, SAND, YELLOW, body_font, build_diagram, clean,
+    draw_fretboard, draw_title, fit_text, label_font,
+)
 
 
 def load_video_data():
@@ -45,97 +20,72 @@ def load_video_data():
         return json.load(f)
 
 
-def draw_modern_canvas(w, h):
-    """Deep slate background with subtle luxury frame."""
-    img = Image.new("RGB", (w, h), BG_DARK)
-    draw = ImageDraw.Draw(img)
+def draw_tag(draw, x, y, text, size, center=False):
+    """Yellow label with dark text. y is the vertical middle."""
+    font = label_font(size)
+    w, h = draw.textlength(text, font=font) + size * 1.4, size * 1.9
+    x0 = x - w / 2 if center else x
+    draw.rounded_rectangle([x0, y - h / 2, x0 + w, y + h / 2], radius=size * 0.4, fill=YELLOW)
+    draw.text((x0 + w / 2, y), text, font=font, fill=INK, anchor="mm")
 
-    # Hairline frame inset by 36px
-    pad = 36
-    draw.rounded_rectangle(
-        [(pad, pad), (w - pad, h - pad)],
-        radius=28,
-        outline=BORDER_COLOR,
-        width=2
-    )
-    return img, draw
+
+def draw_facts(draw, data, x, y, w, row_h, size, count):
+    """Fallback for topics without a diagram: list what the lesson covers."""
+    for i, fact in enumerate((data.get("facts") or [])[:count]):
+        cy = y + i * row_h + row_h // 2
+        draw.text((x, cy), str(i + 1), font=label_font(int(size * 1.3)), fill=YELLOW, anchor="lm")
+        font, lines, lh = fit_text(draw, fact.get("headline", ""), body_font, w - size * 2, row_h, 2, size)
+        for j, ln in enumerate(lines):
+            draw.text((x + size * 2, cy + (j - (len(lines) - 1) / 2) * lh), ln,
+                      font=font, fill=CREAM, anchor="lm")
 
 
 def create_vertical_thumbnail(data, output_path):
-    """9:16 Vertical thumbnail for Shorts / TikTok."""
-    img, draw = draw_modern_canvas(W_VERT, H_VERT)
-    topic = data.get("topic", "Guitar Lesson").upper()
-    specs = data.get("specs", {})
-    notes = specs.get("notes", "A • C • E")
-    tab = specs.get("tab", "X 0 2 2 1 0")
+    w, h = 1080, 1920
+    img = Image.new("RGB", (w, h), BG)
+    draw = ImageDraw.Draw(img)
+    diagram = build_diagram(data)
+    notes = clean((data.get("specs") or {}).get("notes"))
 
-    # Brand badge at top
-    f_brand = get_body_font(34, bold=True)
-    draw.text((W_VERT // 2, 240), "GUITAR WITH FACTS", font=f_brand, fill=MUTED, anchor="mm")
+    draw_tag(draw, w // 2, 235, "60-SECOND GUITAR LESSON", 36, center=True)
+    draw_title(draw, data.get("topic", "Guitar Lesson"), 70, 300, w - 140, 340, 2, 170, center=True)
 
-    # Main Center Card
-    card_x0, card_y0 = 80, 480
-    card_x1, card_y1 = W_VERT - 80, 1440
-    draw.rounded_rectangle([(card_x0, card_y0), (card_x1, card_y1)], radius=36, fill=BG_CARD, outline=BORDER_COLOR, width=2)
-
-    # Accent pill
-    pill_w, pill_h = 380, 68
-    px0 = (W_VERT - pill_w) // 2
-    draw.rounded_rectangle([(px0, card_y0 + 70), (px0 + pill_w, card_y0 + 70 + pill_h)], radius=34, fill=GOLD)
-    draw.text((W_VERT // 2, card_y0 + 70 + pill_h // 2), "60-SECOND LESSON", font=get_body_font(30, bold=True), fill=(0, 0, 0), anchor="mm")
-
-    # Title
-    f_title = get_display_font(84)
-    words = topic.split()
-    if len(words) > 3:
-        ln1 = " ".join(words[:2])
-        ln2 = " ".join(words[2:])
-        draw.text((W_VERT // 2, card_y0 + 260), ln1, font=f_title, fill=WHITE, anchor="mm")
-        draw.text((W_VERT // 2, card_y0 + 360), ln2, font=f_title, fill=WHITE, anchor="mm")
+    if diagram:
+        draw.rounded_rectangle([90, 670, w - 90, 1480], radius=40, fill=CREAM)
+        draw_fretboard(draw, diagram, (130, 700, w - 130, 1460))
+        if notes:
+            font, lines, _ = fit_text(draw, notes, label_font, w - 180, 80, 1, 64)
+            draw.text((w // 2, 1555), lines[0], font=font, fill=CREAM, anchor="mm")
     else:
-        draw.text((W_VERT // 2, card_y0 + 300), topic, font=f_title, fill=WHITE, anchor="mm")
+        draw_facts(draw, data, 110, 720, w - 220, 150, 52, 5)
 
-    # Spec Callout Box inside card
-    box_y0 = card_y0 + 490
-    box_y1 = box_y0 + 240
-    draw.rounded_rectangle([(card_x0 + 50, box_y0), (card_x1 - 50, box_y1)], radius=24, fill=(15, 21, 32), outline=(35, 48, 68), width=2)
-
-    draw.text((W_VERT // 2, box_y0 + 60), f"NOTES:  {notes}", font=get_body_font(38, bold=True), fill=GOLD, anchor="mm")
-    draw.text((W_VERT // 2, box_y0 + 130), f"TAB:  {tab}", font=get_body_font(38, bold=True), fill=WHITE, anchor="mm")
-    draw.text((W_VERT // 2, box_y0 + 190), specs.get("formula", "Root • Flat 3rd • 5th"), font=get_body_font(28), fill=MUTED, anchor="mm")
-
-    # Call to action footer
-    draw.text((W_VERT // 2, H_VERT - 260), "WATCH NOW • TAP FOR LESSON", font=get_body_font(32, bold=True), fill=CYAN, anchor="mm")
-
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    draw.text((w // 2, 1640), "@guitarwithfacts", font=body_font(36), fill=SAND, anchor="mm")
     img.save(output_path, "PNG")
-    print(f"Saved modern vertical thumbnail: {output_path}")
+    print(f"Saved vertical cover: {output_path}")
 
 
 def create_horizontal_thumbnail(data, output_path):
-    """16:9 Landscape thumbnail for YouTube metadata."""
-    img, draw = draw_modern_canvas(W_HORIZ, H_HORIZ)
-    topic = data.get("topic", "Guitar Lesson").upper()
-    specs = data.get("specs", {})
+    w, h = 1280, 720
+    img = Image.new("RGB", (w, h), BG)
+    draw = ImageDraw.Draw(img)
+    diagram = build_diagram(data)
+    notes = clean((data.get("specs") or {}).get("notes"))
 
-    # Left accent bar
-    draw.rounded_rectangle([(60, 60), (74, H_HORIZ - 60)], radius=7, fill=GOLD)
+    draw_tag(draw, 60, 95, "60-SECOND LESSON", 30)
+    draw_title(draw, data.get("topic", "Guitar Lesson"), 60, 150, 600, 390, 3, 150)
+    if diagram and notes:
+        font, lines, _ = fit_text(draw, notes, label_font, 600, 60, 1, 48)
+        draw.text((60, 585), lines[0], font=font, fill=CREAM, anchor="lm")
+    draw.text((60, 650), "@guitarwithfacts", font=body_font(28), fill=SAND, anchor="lm")
 
-    # Title & Badge
-    draw.text((110, 110), "GUITAR WITH FACTS • 60S BREAKDOWN", font=get_body_font(26, bold=True), fill=GOLD)
-    draw.text((110, 240), topic, font=get_display_font(72), fill=WHITE)
+    if diagram:
+        draw.rounded_rectangle([700, 40, w - 40, h - 40], radius=32, fill=CREAM)
+        draw_fretboard(draw, diagram, (720, 55, w - 60, h - 50))
+    else:
+        draw_facts(draw, data, 720, 90, 500, 108, 38, 5)
 
-    # Specs
-    notes = specs.get("notes", "A • C • E")
-    tab = specs.get("tab", "X 0 2 2 1 0")
-    draw.text((110, 360), f"NOTES: {notes}   |   TAB: {tab}", font=get_body_font(34, bold=True), fill=MUTED)
-
-    # Bottom pill
-    draw.text((110, 560), "5 ESSENTIAL FACTS YOU NEED TO KNOW", font=get_body_font(28, bold=True), fill=CYAN)
-
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
-    img.convert("RGB").save(output_path, "JPEG", quality=92)
-    print(f"Saved modern horizontal thumbnail: {output_path}")
+    img.save(output_path, "JPEG", quality=95)
+    print(f"Saved horizontal cover: {output_path}")
 
 
 if __name__ == "__main__":
@@ -143,4 +93,3 @@ if __name__ == "__main__":
     data = load_video_data()
     create_vertical_thumbnail(data, "output/thumbnail_vertical.png")
     create_horizontal_thumbnail(data, "output/thumbnail.jpg")
-    print("Modern thumbnail assets ready!")
