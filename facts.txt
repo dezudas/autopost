@@ -1,0 +1,50 @@
+D Minor Chord | notes | D minor uses D, F and A. The flat third, F, gives it that sad sound. | |
+D Minor Chord | fingering | Index on the high E, first fret. Middle on the G, second fret. Ring on the B, third fret. | Dm; X X 0 2 3 1; X X 0 2 3 1 |
+D Minor Chord | mistake | Do not strum the low E string. Start your strum from the open D string instead. | |
+D Minor Chord | song | Sultans of Swing by Dire Straits is played in the key of D minor. | | https://www.musicnotes.com/sheetmusic/dire-straits/sultans-of-swing/MN0087011
+D Minor Chord | variation | Flatten your index finger across the top two strings, first fret, to play D minor seven. | Dm7; X X 0 2 1 1; X X 0 2 1 1 |
+Power Chords | notes | F five uses only F and C. With no third, it sounds tough, neither happy nor sad. | |
+Power Chords | fingering | Index on the low E, first fret. Ring on the A, third fret. Pinky on the D, third fret. | F5; 1 3 3 X X X; 1 3 4 X X X |
+Power Chords | mistake | Thin strings ringing by accident? Rest your index lightly across them so they stay quiet while you strum. | |
+Power Chords | song | Smells Like Teen Spirit by Nirvana opens with a riff built on F five and three more power chords. | | https://www.ethanhein.com/wp/2016/musical-simples-smells-like-teen-spirit/
+Power Chords | variation | Move the whole shape across one string, same frets, to play B flat five from the A string. | Bb5; X 1 3 3 X X; X 1 3 4 X X |
+Barre Chords | notes | F major uses F, A and C. Played as a barre, all six strings give it a full sound. | |
+Barre Chords | fingering | Index bars every string, first fret. Middle on G, second fret. Ring on A and pinky on D, third fret. | F; 1 3 3 2 1 1; 1 3 4 2 1 1 |
+Barre Chords | mistake | Barre sounds buzzy? Roll your index slightly onto its bony side and keep it close to the fret. | |
+Barre Chords | song | Dreams by Fleetwood Mac can be played by moving between an F barre chord and a G chord. | | https://goodguitarist.com/?p=3693
+Barre Chords | variation | Lift your middle finger off the G string and the same barre becomes F minor, a darker sound. | Fm; 1 3 3 1 1 1; 1 3 4 1 1 1 |
+Open Chords | notes | G major uses G, B and D. Three open strings ring out, so it feels big and cheerful. | |
+Open Chords | fingering | Middle on the low E, third fret. Index on the A, second fret. Ring on the high E, third fret. | G; 3 2 0 0 0 3; 2 1 0 0 0 3 |
+Open Chords | mistake | If the open D string sounds dead, arch your index finger higher so it stops touching that string. | |
+Open Chords | song | Knockin' on Heaven's Door by Bob Dylan is in G major, so the G chord feels like home. | | https://www.jonmaclennan.com/blog/knockin-on-heaven%27s-door-chords
+Open Chords | variation | Keep your index on the A. Lift your ring, move your middle to the D, second fret, for E minor. | Em; 0 2 2 0 0 0; 0 1 2 0 0 0 |
+Suspended Chords | notes | Dsus4 uses D, G and A. The fourth, G, replaces the third, so it feels unfinished. | |
+Suspended Chords | fingering | Index on the G, second fret. Ring on the B, third fret. Pinky on the high E, third fret. | Dsus4; X X 0 2 3 3; X X 0 1 3 4 |
+Suspended Chords | mistake | Do not leave it hanging. Follow Dsus4 with plain D major, so the tension settles. | |
+Suspended Chords | song | Crazy Little Thing Called Love by Queen opens by rocking between D major and Dsus4. | | https://musicradar.com/how-to/brian-may-queen-guitar-chords
+Suspended Chords | variation | Lift your pinky and leave the high E string open to hear Dsus2. | Dsus2; X X 0 2 3 0; X X 0 1 3 0 |
+Major 7th Chord | notes | C major seven uses C, E, G and B. The B makes it dreamy and soft. | |
+Major 7th Chord | fingering | Ring on the A, third fret. Middle on the D, second fret. Leave the next three strings open. | Cmaj7; X 3 2 0 0 0; X 3 2 0 0 0 |
+Major 7th Chord | mistake | Do not plant your index on the B string out of habit. That turns it into plain C major. | |
+Major 7th Chord | song | Imagine by John Lennon moves from C major to C major seven, then F, in the verses. | | https://tabs.ultimate-guitar.com/tab/john_lennon/imagine_chords_9306
+Major 7th Chord | variation | For F major seven, go ring, middle, index on D, G and B, at frets three, two and one. | Fmaj7; X X 3 2 1 0; X X 3 2 1 0 |
+Minor 7th Chord | notes | A minor seven uses A, C, E and G. It feels mellower than plain A minor. | |
+Minor 7th Chord | fingering | Middle on the D, second fret. Index on the B, first fret. Strum from the open A string. | Am7; X 0 2 0 1 0; X 0 2 0 1 0 |
+Minor 7th Chord | mistake | Squeezing too hard can bend these notes sharp. Press only until each string rings cleanly, then relax. | |
+Minor 7th Chord | song | Oye Como Va by Santana grooves between just two chords, A minor seven and D nine. | | https://www.jonmaclennan.com/blog/oye-como-va-chords
+Minor 7th Chord | variation | Move only your middle finger to the A string, same fret, and lift your index, for E minor seven. | Em7; 0 2 0 0 0 0; 0 2 0 0 0 0 |
+Dominant 7th Chord | notes | E seven uses E, G sharp, B and D. The D adds a bluesy pull. | |
+Dominant 7th Chord | fingering | Middle on the A, second fret. Index on the G, first fret. Strum all six strings. | E7; 0 2 0 1 0 0; 0 2 0 1 0 0 |
+Dominant 7th Chord | mistake | Leaving your ring finger on the D string gives plain E major. Lift it so the open D rings. | |
+Dominant 7th Chord | song | I Saw Her Standing There by The Beatles is in E major and uses E seven. | | https://ukutabs.com/t/the-beatles/i-saw-her-standing-there
+Dominant 7th Chord | variation | For A seven, place middle on the D and ring on the B, both at the second fret. | A7; X 0 2 0 2 0; X 0 2 0 3 0 |
+Add9 Chords | notes | C add nine uses C, E, G and D. The D makes plain C sparkle. | |
+Add9 Chords | fingering | Middle on the A, third fret. Index on the D, second fret. Ring on the B, third fret. | Cadd9; X 3 2 0 3 0; X 2 1 0 3 0 |
+Add9 Chords | mistake | Lifting every finger when changing to D major slows you down. Keep your ring on the B, third fret. | |
+Add9 Chords | song | Good Riddance by Green Day is in G major, and C add nine is one of its main chords. | | https://richterguitar.com/good-riddance-time-of-your-life-green-day/
+Add9 Chords | variation | For A add nine, use index on D and middle on B, second fret, ring on G, fourth fret. | Aadd9; X 0 2 4 2 0; X 0 1 3 2 0 |
+Diminished Chords | notes | D diminished seven uses D, F, A flat and B. It feels tense, like it needs to move. | |
+Diminished Chords | fingering | Index on the G, first fret. Middle on the high E, first fret. Leave D and B open. | Ddim7; X X 0 1 0 1; X X 0 1 0 2 |
+Diminished Chords | mistake | Do not bar the first fret with your index. The B string must stay open between your fingers. | |
+Diminished Chords | song | Because by The Beatles uses D diminished seven, and its final chord is left hanging, unresolved. | | https://www.icce.rug.nl/~soundscapes/DATABASES/AWP/b4.shtml
+Diminished Chords | variation | Every note moves up one fret for E flat diminished seven, now using all four fingers. | Ebdim7; X X 1 2 1 2; X X 1 3 2 4 |

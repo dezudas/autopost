@@ -49,6 +49,7 @@ Required environment variables:
 
 **Topic tracking:**
 - `list.txt` — ordered list of guitar topics; add new topics here (one per line)
+- `facts.txt` — hand-checked facts, `topic | type | fact | name; tab; fingers | source`. A topic with all five types (`notes`, `fingering`, `mistake`, `song`, `variation`) uses these and Gemini only words the hook, title and cards; any other topic is written by Gemini. Run `python scripts/facts.py` after editing it
 - `done.txt` — auto-appended after each successful upload; the bot skips any topic already in this file
 
 **Voice fallback chain** (step 2): Kokoro-82M run locally via `kokoro-onnx` (model cached in `~/.cache/kokoro`) → gTTS → espeak-ng. One engine reads the whole script. `speakable()` spells out guitar shorthand (`Em7`, `F#`, the note A) for the voice only.

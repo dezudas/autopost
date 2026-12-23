@@ -106,9 +106,10 @@ def create_base_background(data, diagram, output_path, show_fingers=False):
         draw_fretboard(draw, diagram, (75, 385, 655, 980), show_fingers)
 
         fingers_on = show_fingers and diagram["fingers"]
-        rows = [("NOTES", specs.get("notes")), ("FORMULA", specs.get("formula")), ("TAB", specs.get("tab"))]
+        chord = f"{clean(specs['name'])} " if specs.get("name") else ""
+        rows = [(f"{chord}NOTES", specs.get("notes")), ("FORMULA", specs.get("formula")), ("TAB", specs.get("tab"))]
         if fingers_on:
-            rows = [("FINGERS", "1 index  2 middle  3 ring  4 pinky"), ("TAB", specs.get("tab"))]
+            rows = [(f"{chord}FINGERS", "1 index  2 middle  3 ring  4 pinky"), ("TAB", specs.get("tab"))]
         y = 425
         for label, value in rows:
             if not clean(value):

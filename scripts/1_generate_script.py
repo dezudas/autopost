@@ -10,6 +10,8 @@ import time
 import random
 import requests
 
+from facts import build_lesson, copy_prompt, load_facts
+
 
 def set_github_output(key, value):
     if "GITHUB_OUTPUT" in os.environ:
@@ -308,6 +310,16 @@ def generate_script(topic_name):
     return data
 
 
+def generate_from_facts(topic_name, facts):
+    """Checked facts from facts.txt. Gemini only words the hook, title and cards."""
+    copy = None
+    try:
+        copy = call_gemini(copy_prompt(topic_name, facts), os.environ["GEMINI_API_KEY"])
+    except Exception as e:
+        print(f"::warning::Gemini unavailable, using plain wording around the facts: {e!r}")
+    return build_lesson(topic_name, facts, copy)
+
+
 def save_output(data):
     os.makedirs("output", exist_ok=True)
     with open("output/video_data.json", "w") as f:
@@ -320,5 +332,13 @@ if __name__ == "__main__":
     topic = get_next_topic()
     if topic is None:
         sys.exit(0)
-    data = generate_script(topic)
+    lessons, problems = load_facts()
+    for problem in problems:
+        print(f"::warning::facts.txt {problem}")
+    if topic in lessons:
+        print(f"Using checked facts for: {topic}")
+        data = generate_from_facts(topic, lessons[topic])
+    else:
+        print(f"No complete facts for {topic}, Gemini writes the whole script")
+        data = generate_script(topic)
     save_output(data)

@@ -20,6 +20,13 @@ def load_video_data():
         return json.load(f)
 
 
+def notes_line(data):
+    """'Dm: D • F • A', or only the notes when the chord has no separate name."""
+    specs = data.get("specs") or {}
+    notes = clean(specs.get("notes"))
+    return f"{clean(specs['name'])}: {notes}" if notes and specs.get("name") else notes
+
+
 def draw_tag(draw, x, y, text, size, center=False):
     """Yellow label with dark text. y is the vertical middle."""
     font = label_font(size)
@@ -45,7 +52,7 @@ def create_vertical_thumbnail(data, output_path):
     img = Image.new("RGB", (w, h), BG)
     draw = ImageDraw.Draw(img)
     diagram = build_diagram(data)
-    notes = clean((data.get("specs") or {}).get("notes"))
+    notes = notes_line(data)
 
     draw_tag(draw, w // 2, 235, "60-SECOND GUITAR LESSON", 36, center=True)
     draw_title(draw, data.get("topic", "Guitar Lesson"), 70, 300, w - 140, 340, 2, 170, center=True)
@@ -69,7 +76,7 @@ def create_horizontal_thumbnail(data, output_path):
     img = Image.new("RGB", (w, h), BG)
     draw = ImageDraw.Draw(img)
     diagram = build_diagram(data)
-    notes = clean((data.get("specs") or {}).get("notes"))
+    notes = notes_line(data)
 
     draw_tag(draw, 60, 95, "60-SECOND LESSON", 30)
     draw_title(draw, data.get("topic", "Guitar Lesson"), 60, 150, 600, 390, 3, 150)
