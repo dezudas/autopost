@@ -54,6 +54,7 @@ Return ONLY raw valid JSON, no markdown, no backticks:
   "specs": {{
     "notes": "A • C • E",
     "tab": "X 0 2 2 1 0",
+    "fingers": "X 0 2 3 1 0",
     "formula": "Root • Flat 3rd • 5th",
     "difficulty": "Beginner / Intermediate"
   }},
@@ -99,6 +100,14 @@ Return ONLY raw valid JSON, no markdown, no backticks:
     "outro": "Save this Short for your guitar practice, and subscribe to Guitar with Facts for daily tips!"
   }}
 }}
+
+Rules for "specs" (they drive an on-screen fretboard diagram, so they must be exact):
+- The values above are an A minor example. Replace every one with the correct value for {topic_name}.
+- "notes": root note first. For a chord family or a scale with no key given, pick one common guitar-friendly key and use it throughout. Use "" if the topic is not a chord or scale.
+- "tab": one chord shape, low E to high E, six values separated by spaces, X for muted. Use "" if the topic is not a chord.
+- "fingers": the finger for each of those six strings (1 index to 4 pinky), 0 for open, X for muted. Use "" if the topic is not a chord.
+- "formula": use "" if it does not apply.
+Fact badges, headlines and box titles must also suit the topic: do not mention chords, tabs or voicings where they do not apply. Keep "box_content" under 70 characters.
 
 Write REAL, accurate guitar theory and facts tailored to {topic_name}. Output valid standard JSON only: do not use raw unescaped newlines or unescaped quotes within string values."""
 
