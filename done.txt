@@ -8,3 +8,4 @@ F Major Chord
 B Minor Chord
 A Major Chord
 E Major Chord
+D Minor Chord
